@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Khatam</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0a2018" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Khatam" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Lora:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:#071510; --bg2:#0a1f14; --card:#0f3020; --card2:#1a4a2e;
+      --border:#2a6040; --border2:#1a3a24; --gold:#d4af37; --gold-dim:#a08820;
+      --gdim:#7aaa7a; --text:#e0f0e0; --tdim:#9aaa9a; --ibg:#0d2b1a;
+      --safe-top:env(safe-area-inset-top,0px); --safe-bot:env(safe-area-inset-bottom,0px);
+    }
+    html,body { height:100%; overscroll-behavior:none; }
+    body {
+      background:linear-gradient(160deg,#0d2b1a 0%,var(--bg2) 40%,var(--bg) 100%);
+      min-height:100vh; font-family:'Lora',Georgia,serif; color:var(--text);
+    }
+
+    /* ── Screens ── */
+    .screen { display:none; min-height:100vh; padding:calc(20px + var(--safe-top)) 16px calc(48px + var(--safe-bot)); justify-content:center; }
+    .screen.active { display:flex; }
+    .inner { width:100%; max-width:440px; }
+
+    /* ── Cards ── */
+    .card { background:linear-gradient(135deg,var(--card2),var(--card)); border-radius:16px; border:1px solid var(--border); box-shadow:0 4px 28px #0009; padding:20px 22px; margin-bottom:14px; }
+
+    /* ── Inputs ── */
+    input[type=text],input[type=number],input[type=password] {
+      background:var(--ibg); border:1px solid #2a5a38; border-radius:10px;
+      padding:12px 14px; color:var(--text); font-size:16px; font-family:inherit;
+      outline:none; width:100%; transition:border-color 0.2s; -webkit-appearance:none;
+    }
+    input:focus { border-color:var(--gold); }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; }
+    textarea {
+      background:var(--ibg); border:1px solid #2a5a38; border-radius:10px;
+      padding:12px 14px; color:var(--text); font-size:15px; font-family:inherit;
+      outline:none; width:100%; transition:border-color 0.2s; resize:vertical;
+      min-height:80px; line-height:1.7;
+    }
+    textarea:focus { border-color:var(--gold); }
+    textarea.arabic { font-family:'Amiri',serif; font-size:18px; direction:rtl; text-align:right; }
+    .dua-hint { font-size:11px; color:#3a6a4a; font-family:monospace; margin-top:6px; }
+
+    /* ── Buttons ── */
+    .btn {
+      width:100%; padding:13px; background:linear-gradient(135deg,#2d7a4a,#1f5a35);
+      border:1px solid #3a8a54; border-radius:12px; color:#fff; font-size:16px;
+      font-weight:700; cursor:pointer; font-family:inherit; transition:all 0.18s;
+      -webkit-tap-highlight-color:transparent; display:block;
+    }
+    .btn:active { transform:scale(0.98); opacity:0.88; }
+    .btn:disabled { background:#1a3a2a; color:#4a7a5a; cursor:default; transform:none; opacity:1; }
+    .btn-ghost { background:transparent; border:1px solid var(--border2); color:var(--tdim); }
+
+    .sec-lbl { display:flex; align-items:center; gap:7px; margin-bottom:14px; }
+    .sec-lbl span { color:var(--gold); font-size:11px; letter-spacing:2px; font-family:monospace; text-transform:uppercase; font-weight:700; }
+    .divider { height:1px; background:#1a4a2a; margin:18px 0; }
+    .err-box { background:#2a1010; border:1px solid #aa4444; border-radius:8px; padding:10px 14px; color:#ff9a9a; font-size:12px; margin-bottom:12px; line-height:1.5; display:none; }
+    .footer { text-align:center; color:#2a4a34; font-size:10px; margin-top:18px; font-family:monospace; letter-spacing:1px; }
+
+    /* ════════════════ SETUP ════════════════ */
+    #setup { align-items:center; }
+    .setup-wrap { background:linear-gradient(135deg,var(--card2),var(--card)); border-radius:20px; padding:32px 28px; border:1px solid var(--border); box-shadow:0 8px 40px #000a; }
+    .setup-ttl { text-align:center; margin-bottom:24px; }
+    .setup-ttl .icon { font-size:36px; display:block; margin-bottom:10px; }
+    .setup-ttl h2 { font-size:22px; font-weight:700; margin-bottom:4px; }
+    .setup-ttl p { color:var(--tdim); font-size:13px; }
+    .step { display:flex; gap:12px; margin-bottom:12px; align-items:flex-start; }
+    .step-n { width:24px; height:24px; border-radius:50%; flex-shrink:0; background:#d4af3718; border:1px solid #d4af3744; display:flex; align-items:center; justify-content:center; color:var(--gold); font-size:12px; font-weight:800; margin-top:2px; }
+    .step p { color:var(--tdim); font-size:13px; line-height:1.6; }
+    .step p a { color:#6ab87a; }
+    .step p strong { color:var(--text); }
+    .step p code { color:var(--gold); font-size:11px; background:#0d2b1a; padding:1px 5px; border-radius:4px; }
+
+    /* ════════════════ HOME ════════════════ */
+    #home { align-items:flex-start; }
+    .home-hdr { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:20px; padding-top:4px; }
+    .home-hdr h1 { font-size:22px; font-weight:700; }
+    .home-hdr .sub { color:var(--tdim); font-size:12px; font-family:monospace; margin-top:2px; }
+    .home-hdr .bism { font-family:'Amiri',serif; font-size:22px; color:var(--gold); text-shadow:0 0 12px #d4af3744; }
+
+    .btn-new {
+      display:flex; align-items:center; justify-content:center; gap:8px;
+      width:100%; padding:16px; background:linear-gradient(135deg,#1a4a2e,#0f3020);
+      border:1px dashed #3a7a4a; border-radius:14px; color:var(--gdim);
+      font-size:15px; font-weight:600; cursor:pointer; font-family:inherit;
+      transition:all 0.2s; margin-bottom:14px; -webkit-tap-highlight-color:transparent;
+    }
+    .btn-new:hover,.btn-new:active { border-color:var(--gold); color:var(--gold); }
+    .btn-new .plus { font-size:22px; color:var(--gold); line-height:1; }
+
+    .cc {
+      background:linear-gradient(135deg,var(--card2),var(--card)); border-radius:14px;
+      border:1px solid var(--border2); padding:16px 46px 16px 18px; margin-bottom:12px;
+      cursor:pointer; transition:all 0.2s; position:relative; overflow:hidden;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .cc:hover,.cc:active { border-color:var(--border); transform:translateY(-1px); box-shadow:0 6px 24px #0008; }
+    .cc-glow { position:absolute; top:-20px; right:-20px; width:80px; height:80px; background:radial-gradient(circle,#d4af3712,transparent 70%); pointer-events:none; }
+    .cc-for { font-size:10px; color:var(--gold-dim); font-family:monospace; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:4px; }
+    .cc-name { font-size:17px; font-weight:700; color:#fff; margin-bottom:10px; }
+    .cc-bar-wrap { height:4px; background:#0a1f10; border-radius:99px; overflow:hidden; margin-bottom:6px; }
+    .cc-bar { height:100%; background:linear-gradient(90deg,#d4af37,#f0c940); border-radius:99px; transition:width 0.5s; }
+    .cc-meta { display:flex; justify-content:space-between; font-size:11px; color:var(--tdim); font-family:monospace; }
+    .cc-arrow { position:absolute; right:16px; top:50%; transform:translateY(-50%); color:#2a5a3a; font-size:22px; }
+    .empty-cmp { text-align:center; color:#3a6a4a; font-family:monospace; font-size:13px; padding:32px 0; line-height:1.9; }
+
+    /* ════════════════ MODAL ════════════════ */
+    #modal { display:none; position:fixed; inset:0; background:#000b; z-index:100; align-items:flex-end; justify-content:center; }
+    #modal.open { display:flex; }
+    .modal-sheet {
+      background:linear-gradient(135deg,#1a4a2e,#0f3020); border:1px solid var(--border);
+      border-bottom:none; border-radius:20px 20px 0 0;
+      padding:24px 24px calc(24px + var(--safe-bot));
+      width:100%; max-width:440px; box-shadow:0 -8px 40px #000c;
+      animation:slideUp 0.28s cubic-bezier(.4,0,.2,1);
+    }
+    .modal-handle { width:36px; height:4px; background:#2a5a3a; border-radius:99px; margin:0 auto 20px; }
+    .modal-sheet h3 { font-size:19px; font-weight:700; margin-bottom:18px; }
+    .field { margin-bottom:16px; }
+    .field-lbl { color:var(--tdim); font-size:12px; font-family:monospace; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:7px; display:block; }
+    .goal-hint { font-size:11px; color:#3a6a4a; font-family:monospace; margin-top:6px; }
+
+    /* ════════════════ CAMPAIGN ════════════════ */
+    #campaign { align-items:flex-start; }
+    .topbar { display:flex; align-items:center; gap:10px; margin-bottom:16px; padding-top:4px; }
+    .back-btn {
+      display:flex; align-items:center; gap:5px; background:#0d2416;
+      border:1px solid var(--border2); border-radius:10px; padding:8px 14px;
+      color:var(--tdim); font-size:13px; font-family:inherit; cursor:pointer;
+      transition:all 0.2s; -webkit-tap-highlight-color:transparent; flex-shrink:0;
+    }
+    .back-btn:hover { border-color:var(--border); color:var(--text); }
+    .topbar-title { flex:1; text-align:center; font-size:13px; color:var(--tdim); font-family:monospace; letter-spacing:1px; text-transform:uppercase; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+    .hcard {
+      background:linear-gradient(135deg,var(--card2) 0%,var(--card) 60%,#0a2018 100%);
+      border-radius:20px; padding:26px 22px 24px; margin-bottom:14px;
+      border:1px solid var(--border); box-shadow:0 8px 40px #000a;
+      position:relative; overflow:hidden;
+    }
+    .hcard::before { content:''; position:absolute; top:-40px; right:-40px; width:180px; height:180px; background:radial-gradient(circle,#d4af3718,transparent 70%); pointer-events:none; }
+    .ded { text-align:center; padding:9px 16px; background:#d4af3712; border:1px solid #d4af3730; border-radius:8px; margin-bottom:16px; }
+    .ded-for { color:var(--gold-dim); font-size:10px; letter-spacing:2px; font-family:monospace; text-transform:uppercase; display:block; }
+    .ded-name { color:#f0e0a0; font-size:17px; font-weight:700; margin-top:3px; }
+    .bismillah { font-family:'Amiri',serif; font-size:26px; color:var(--gold); text-align:center; display:block; line-height:1.5; text-shadow:0 0 20px #d4af3755; margin-bottom:10px; }
+    .app-ttl { font-size:23px; font-weight:700; text-align:center; margin-bottom:10px; text-shadow:0 2px 12px #000a; }
+    .ayat { font-family:'Amiri',serif; font-size:17px; color:#c8d8c0; text-align:center; direction:rtl; line-height:1.9; }
+
+    .share-banner { background:#0d2416; border:1px solid #d4af3744; border-radius:12px; padding:12px 14px; margin-bottom:14px; display:flex; align-items:center; gap:10px; }
+    .su { flex:1; min-width:0; }
+    .su-lbl { color:var(--gold); font-size:10px; font-family:monospace; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:2px; display:block; }
+    .su-url { color:#4a7a5a; font-size:11px; font-family:monospace; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; }
+    #copy-btn { background:#1a3a24; border:1px solid #2a5a38; border-radius:8px; padding:7px 13px; color:var(--tdim); font-size:12px; cursor:pointer; font-family:monospace; flex-shrink:0; transition:all 0.2s; -webkit-tap-highlight-color:transparent; }
+    #copy-btn.copied { background:#1a5a2a; border-color:#3a8a4a; color:#6affaa; }
+
+    .prog-card { transition:box-shadow 0.4s; }
+    .prog-card.flash { box-shadow:0 4px 36px #d4af3740; }
+    .prog-top { display:flex; justify-content:space-between; margin-bottom:4px; }
+    .prog-top span { color:var(--gdim); font-size:10px; letter-spacing:2px; font-family:monospace; text-transform:uppercase; }
+    .prog-nums { display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:14px; }
+    .total-count { font-size:46px; font-weight:700; color:var(--gold); line-height:1; text-shadow:0 0 28px #d4af3766; }
+    .goal-num { font-size:22px; color:#4a7a5a; font-weight:600; }
+    .prog-track { height:8px; background:#0f2a1a; border-radius:99px; overflow:hidden; border:1px solid #1a3a24; }
+    .prog-fill { height:100%; background:linear-gradient(90deg,#d4af37,#f0c940); border-radius:99px; transition:width 0.7s cubic-bezier(.4,0,.2,1); box-shadow:0 0 10px #d4af3799; }
+    .prog-bot { display:flex; justify-content:space-between; margin-top:6px; font-size:11px; color:var(--gdim); font-family:monospace; }
+
+    .input-row { display:flex; gap:10px; margin-bottom:12px; }
+    .sync-lbl { margin-left:auto; color:#4a7a5a; font-size:11px; font-family:monospace; display:none; }
+    .msg-box { margin-top:10px; padding:9px 14px; background:var(--ibg); border:1px solid #d4af3744; border-radius:8px; color:var(--gold); font-size:13px; text-align:center; display:none; animation:fadeUp 0.3s ease; }
+
+    .participant { border-radius:12px; padding:13px 16px; border:1px solid var(--border2); margin-bottom:10px; }
+    .participant:last-child { margin-bottom:0; }
+    .p-gold { background:linear-gradient(135deg,#1e3a1a,#152a12); border-color:#d4af3744; box-shadow:0 2px 16px #d4af3720; }
+    .p-other { background:#0d2416; }
+    .p-row { display:flex; align-items:center; gap:12px; margin-bottom:7px; }
+    .medal { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+    .p-name { flex:1; font-size:16px; }
+    .p-gold .p-name { color:#fff; font-weight:700; }
+    .p-other .p-name { color:#b0cbb0; }
+    .p-count { font-size:18px; font-weight:700; }
+    .r1 .p-count{color:var(--gold);} .r2 .p-count{color:#c0d0c0;} .r3 .p-count{color:#cd7f32;} .r4 .p-count{color:#6a9a7a;}
+    .bar-track { height:4px; background:#0a1f10; border-radius:99px; overflow:hidden; }
+    .bar-fill { height:100%; border-radius:99px; transition:width 0.7s cubic-bezier(.4,0,.2,1); }
+    .empty-lb { color:#2a5a3a; text-align:center; font-family:monospace; font-size:13px; padding:24px 0; line-height:1.8; }
+
+    #offline-banner { display:none; background:#2a1a0a; border:1px solid #aa7744; border-radius:10px; padding:10px 14px; color:#ffbb77; font-size:12px; text-align:center; font-family:monospace; margin-bottom:14px; }
+
+    @keyframes fadeUp { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:none} }
+    @keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+  </style>
+</head>
+<body>
+
+<!-- ══ SETUP ══════════════════════════════════════════════════════════════ -->
+<div class="screen" id="setup">
+  <div class="inner">
+    <div class="setup-wrap">
+      <div class="setup-ttl">
+        <span class="icon">🕌</span>
+        <h2>Set Up Khatam</h2>
+        <p>Free setup using Firebase — takes about 3 minutes</p>
+      </div>
+      <div class="step"><div class="step-n">1</div><p>Go to <a href="https://console.firebase.google.com" target="_blank">console.firebase.google.com</a> and sign in with Google</p></div>
+      <div class="step"><div class="step-n">2</div><p><strong>Add project</strong> → any name → click through</p></div>
+      <div class="step"><div class="step-n">3</div><p>Left sidebar: <strong>Build → Realtime Database → Create Database</strong></p></div>
+      <div class="step"><div class="step-n">4</div><p>Pick any location → <strong>"Start in test mode"</strong> → Enable</p></div>
+      <div class="step"><div class="step-n">5</div><p>Copy the <strong>database URL</strong> — looks like <code>https://your-app-rtdb.firebaseio.com</code></p></div>
+      <div class="divider"></div>
+      <input type="text" id="setup-input" placeholder="https://your-app-default-rtdb.firebaseio.com" style="margin-bottom:12px;font-size:13px;font-family:monospace" />
+      <div class="err-box" id="setup-err"></div>
+      <button class="btn" id="setup-btn" onclick="doSetup()">Connect ✦</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ HOME ═══════════════════════════════════════════════════════════════ -->
+<div class="screen" id="home">
+  <div class="inner">
+    <div class="home-hdr">
+      <div>
+        <h1>Dua Tracker</h1>
+        <div class="sub">Your campaigns</div>
+      </div>
+      <span class="bism" style="font-family:'Amiri',serif;font-size:22px;color:var(--gold)">بِسْمِ اللهِ</span>
+    </div>
+
+    <button class="btn-new" onclick="openModal()">
+      <span class="plus">+</span>
+      <span>Create New Campaign</span>
+    </button>
+
+    <div class="sec-lbl"><span style="font-size:14px">✦</span><span>Recent</span></div>
+    <div id="cmp-list"><div class="empty-cmp">No campaigns yet.<br>Create one above to get started.</div></div>
+    <p class="footer">Each campaign has its own shareable link</p>
+  </div>
+</div>
+
+<!-- ══ MODAL ══════════════════════════════════════════════════════════════ -->
+<div id="modal" onclick="modalOverlayClick(event)">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <h3>New Campaign</h3>
+    <div class="field">
+      <label class="field-lbl">Who is this Khatam for?</label>
+      <input type="text" id="m-name" placeholder="e.g. Hajra's Father, Uncle Tariq…" autocomplete="off" />
+    </div>
+    <div class="field">
+      <label class="field-lbl">Goal (recitations)</label>
+      <input type="number" id="m-goal" value="125000" inputmode="numeric" />
+      <div class="goal-hint">Default 125,000 — traditional Ayat e Kareema Khatam count</div>
+    </div>
+    <div class="field">
+      <label class="field-lbl">Dua — Arabic (optional)</label>
+      <textarea id="m-dua-ar" class="arabic" placeholder="paste Arabic dua here…"></textarea>
+      <div class="dua-hint">Will display right-to-left in Amiri script</div>
+    </div>
+    <div class="field">
+      <label class="field-lbl">Dua — English (optional)</label>
+      <textarea id="m-dua-en" placeholder="paste English translation or dua here…"></textarea>
+    </div>
+    <div class="err-box" id="modal-err"></div>
+    <button class="btn" id="m-btn" onclick="doCreate()" style="margin-bottom:10px">Create Campaign ✦</button>
+    <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+  </div>
+</div>
+
+<!-- ══ CAMPAIGN ════════════════════════════════════════════════════════════ -->
+<div class="screen" id="campaign">
+  <div class="inner">
+    <div id="offline-banner">⚠️ You're offline — counts will sync when you reconnect</div>
+
+    <div class="topbar">
+      <button class="back-btn" onclick="goHome()">← Back</button>
+      <div class="topbar-title" id="topbar-ttl">Khatam</div>
+      <div style="width:70px"></div>
+    </div>
+
+    <div class="hcard">
+      <div class="ded">
+        <span class="ded-for">For</span>
+        <div class="ded-name" id="ded-name">—</div>
+      </div>
+      <span class="bismillah">بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيْمِ</span>
+      <div id="dua-edit-area">
+        <textarea id="dua-ar-live" class="arabic" placeholder="Arabic dua (optional) — paste here…" oninput="scheduleDuaSave()" style="margin-bottom:10px;background:#0a2018;border-color:#1a4a2a"></textarea>
+        <textarea id="dua-en-live" placeholder="English dua or translation (optional) — paste here…" oninput="scheduleDuaSave()" style="background:#0a2018;border-color:#1a4a2a"></textarea>
+        <div id="dua-save-status" style="text-align:center;font-size:11px;font-family:monospace;color:#3a6a4a;margin-top:6px;min-height:16px"></div>
+      </div>
+    </div>
+
+    <div class="share-banner">
+      <span style="font-size:18px">🔗</span>
+      <div class="su">
+        <span class="su-lbl">Share this campaign</span>
+        <span class="su-url" id="share-url"></span>
+      </div>
+      <button id="copy-btn" onclick="copyLink()">Copy</button>
+    </div>
+
+    <div class="card prog-card" id="prog-card">
+      <div class="prog-top"><span>Total Count</span><span>Goal</span></div>
+      <div class="prog-nums">
+        <span class="total-count" id="total-ct">0</span>
+        <span class="goal-num" id="goal-n">125,000</span>
+      </div>
+      <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+      <div class="prog-bot"><span id="pct-lbl">0.0% complete</span><span id="rem-lbl">125,000 remaining</span></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-lbl">
+        <span style="font-size:14px">✦</span><span>Add Your Count</span>
+        <span class="sync-lbl" id="sync-lbl">syncing…</span>
+      </div>
+      <div class="input-row">
+        <input type="text" id="name-in" placeholder="Your Name" style="flex:2" autocomplete="name" onkeydown="if(event.key==='Enter')addCount()" />
+        <input type="number" id="count-in" placeholder="Count" min="1" inputmode="numeric" style="flex:1" onkeydown="if(event.key==='Enter')addCount()" />
+      </div>
+      <button class="btn" onclick="addCount()">Add Count 🤲</button>
+      <div class="msg-box" id="msg-box"></div>
+    </div>
+
+    <div class="card" style="margin-bottom:0">
+      <div class="sec-lbl" style="margin-bottom:16px">
+        <span style="font-size:14px">✦</span>
+        <span id="part-lbl">Participants (0)</span>
+        <span style="margin-left:auto;color:#2a5a3a;font-size:10px;font-family:monospace">↻ 15s</span>
+      </div>
+      <div id="leaderboard"><div class="empty-lb">No entries yet.<br>Be the first! 🤲</div></div>
+    </div>
+
+    <p class="footer">Synced via Firebase · updates every 15 seconds</p>
+  </div>
+</div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────
+let DB = '', CID = '', DATA = { name:'', goal:125000, participants:[] }, TIMER = null;
+const LS_DB = 'khatam_db', LS_CMP = 'khatam_campaigns';
+
+// ── Utils ─────────────────────────────────────────────────────────────────
+const fmt  = n => Number(n).toLocaleString();
+const genId= () => Math.random().toString(36).slice(2,9);
+const esc  = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+function getHash() {
+  const p = new URLSearchParams(location.hash.replace('#',''));
+  return { db: p.get('db'), cid: p.get('cid') };
+}
+function setHash(db, cid) {
+  const p = new URLSearchParams();
+  if (db)  p.set('db', db);
+  if (cid) p.set('cid', cid);
+  history.replaceState(null,'','#'+p.toString());
+}
+
+// ── Local campaigns ───────────────────────────────────────────────────────
+function getLoc()   { try { return JSON.parse(localStorage.getItem(LS_CMP)||'[]'); } catch { return []; } }
+function saveLoc(l) { localStorage.setItem(LS_CMP, JSON.stringify(l)); }
+function addLoc(db, cid, name, goal) {
+  const l = getLoc().filter(c => !(c.db===db&&c.cid===cid));
+  l.unshift({db,cid,name,goal,ts:Date.now()});
+  saveLoc(l.slice(0,20));
+}
+function getLocFor(db) { return getLoc().filter(c => c.db===db); }
+
+// ── Firebase ──────────────────────────────────────────────────────────────
+async function fbGet(path) {
+  const r = await fetch(DB+path+'.json');
+  if (!r.ok) throw new Error();
+  return r.json();
+}
+async function fbPut(path, data) {
+  const r = await fetch(DB+path+'.json', { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data) });
+  if (!r.ok) throw new Error();
+}
+
+// ── Screens ───────────────────────────────────────────────────────────────
+function show(id) { document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+
+// ── SETUP ─────────────────────────────────────────────────────────────────
+document.getElementById('setup-input').addEventListener('keydown', e => { if(e.key==='Enter') doSetup(); });
+
+async function doSetup() {
+  let url = document.getElementById('setup-input').value.trim().replace(/\/$/,'');
+  if (!url) return;
+  if (!url.startsWith('http')) url = 'https://'+url;
+  const btn=document.getElementById('setup-btn'), err=document.getElementById('setup-err');
+  btn.disabled=true; btn.textContent='Connecting…'; err.style.display='none';
+  try {
+    await fetch(url+'/ping.json');
+    localStorage.setItem(LS_DB, url);
+    DB = url;
+    saveConfigToSW(url);  // persist for iOS PWA
+    setHash(url, null);
+    showHome();
+  } catch {
+    err.textContent='⚠️ Could not connect. Double-check the URL and make sure you chose "test mode".';
+    err.style.display='block'; btn.disabled=false; btn.textContent='Connect ✦';
+  }
+}
+
+// ── HOME ──────────────────────────────────────────────────────────────────
+function showHome() {
+  if (TIMER) { clearInterval(TIMER); TIMER=null; }
+  show('home');
+  const list = getLocFor(DB);
+  const el = document.getElementById('cmp-list');
+  if (!list.length) { el.innerHTML='<div class="empty-cmp">No campaigns yet.<br>Create one above to get started.</div>'; return; }
+  el.innerHTML = list.map(c=>`
+    <div class="cc" onclick="openCampaign('${esc(c.cid)}')">
+      <div class="cc-glow"></div>
+      <div class="cc-for">Khatam for</div>
+      <div class="cc-name">${esc(c.name)}</div>
+      <div class="cc-bar-wrap"><div class="cc-bar" id="cb-${c.cid}" style="width:0%"></div></div>
+      <div class="cc-meta"><span id="cm-${c.cid}">Loading…</span><span id="cp-${c.cid}"></span></div>
+      <div class="cc-arrow">›</div>
+    </div>`).join('');
+  list.forEach(loadPreview);
+}
+
+async function loadPreview(c) {
+  try {
+    const d = await fbGet(`/campaigns/${c.cid}`);
+    if (!d) return;
+    const total = (d.participants||[]).reduce((a,b)=>a+b.count,0);
+    const goal  = d.goal||c.goal||125000;
+    const pct   = Math.min((total/goal)*100,100);
+    const n     = (d.participants||[]).length;
+    const bar=document.getElementById('cb-'+c.cid);
+    const cm =document.getElementById('cm-'+c.cid);
+    const cp =document.getElementById('cp-'+c.cid);
+    if(bar) bar.style.width=pct+'%';
+    if(cm)  cm.textContent=`${fmt(total)} / ${fmt(goal)} (${pct.toFixed(1)}%)`;
+    if(cp)  cp.textContent=`${n} participant${n!==1?'s':''}`;
+  } catch {}
+}
+
+// ── MODAL ─────────────────────────────────────────────────────────────────
+function openModal() {
+  document.getElementById('m-name').value='';
+  document.getElementById('m-goal').value='125000';
+  document.getElementById('m-dua-ar').value='';
+  document.getElementById('m-dua-en').value='';
+  document.getElementById('modal-err').style.display='none';
+  document.getElementById('m-btn').disabled=false;
+  document.getElementById('m-btn').textContent='Create Campaign ✦';
+  document.getElementById('modal').classList.add('open');
+  setTimeout(()=>document.getElementById('m-name').focus(),300);
+}
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+function modalOverlayClick(e) { if(e.target===document.getElementById('modal')) closeModal(); }
+document.getElementById('m-name').addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('m-goal').focus(); });
+document.getElementById('m-goal').addEventListener('keydown',e=>{ if(e.key==='Enter') doCreate(); });
+
+async function doCreate() {
+  const name  = document.getElementById('m-name').value.trim();
+  const goal  = parseInt(document.getElementById('m-goal').value,10)||125000;
+  const duaAr = document.getElementById('m-dua-ar').value.trim();
+  const duaEn = document.getElementById('m-dua-en').value.trim();
+  const err   = document.getElementById('modal-err');
+  const btn   = document.getElementById('m-btn');
+  if (!name) { err.textContent='Please enter a name for this campaign.'; err.style.display='block'; return; }
+  btn.disabled=true; btn.textContent='Creating…'; err.style.display='none';
+  const cid  = genId();
+  const data = { name, goal, duaAr, duaEn, participants:[], createdAt:Date.now() };
+  try {
+    await fbPut(`/campaigns/${cid}`, data);
+    addLoc(DB, cid, name, goal);
+    closeModal();
+    openCampaign(cid);
+  } catch {
+    err.textContent='⚠️ Could not create campaign. Check your connection.';
+    err.style.display='block'; btn.disabled=false; btn.textContent='Create Campaign ✦';
+  }
+}
+
+// ── CAMPAIGN ──────────────────────────────────────────────────────────────
+async function openCampaign(cid) {
+  if (TIMER) { clearInterval(TIMER); TIMER=null; }
+  CID = cid;
+  setHash(DB, cid);
+  show('campaign');
+  document.getElementById('share-url').textContent = location.href;
+
+  try {
+    const d = await fbGet(`/campaigns/${cid}`);
+    if (!d) throw new Error();
+    DATA = { name:d.name||'—', goal:d.goal||125000, duaAr:d.duaAr||'', duaEn:d.duaEn||'', participants:d.participants||[] };
+    addLoc(DB, cid, DATA.name, DATA.goal);
+  } catch { DATA = { name:'—', goal:125000, duaAr:'', duaEn:'', participants:[] }; }
+
+  renderCampaign();
+  TIMER = setInterval(silentRefresh, 15000);
+  setupOffline();
+}
+
+function renderCampaign() {
+  const {name,goal,duaAr,duaEn,participants} = DATA;
+  const total = participants.reduce((a,b)=>a+b.count,0);
+  const pct   = Math.min((total/goal)*100,100);
+  const rem   = Math.max(goal-total,0);
+  document.getElementById('ded-name').textContent = name;
+  document.getElementById('topbar-ttl').textContent = name;
+  document.getElementById('total-ct').textContent  = fmt(total);
+  document.getElementById('goal-n').textContent    = fmt(goal);
+  document.getElementById('prog-fill').style.width = pct+'%';
+  document.getElementById('pct-lbl').textContent   = pct.toFixed(1)+'% complete';
+  document.getElementById('rem-lbl').textContent   = fmt(rem)+' remaining';
+  document.getElementById('part-lbl').textContent  = `Participants (${participants.length})`;
+
+  // Populate live dua editors
+  document.getElementById('dua-ar-live').value = duaAr||'';
+  document.getElementById('dua-en-live').value = duaEn||'';
+
+  renderLB();
+}
+
+// ── Dua live editing ──────────────────────────────────────────────────────
+let DUA_TIMER = null;
+function scheduleDuaSave() {
+  const status = document.getElementById('dua-save-status');
+  status.textContent = 'editing…';
+  clearTimeout(DUA_TIMER);
+  DUA_TIMER = setTimeout(async () => {
+    const duaAr = document.getElementById('dua-ar-live').value.trim();
+    const duaEn = document.getElementById('dua-en-live').value.trim();
+    DATA.duaAr = duaAr;
+    DATA.duaEn = duaEn;
+    status.textContent = 'saving…';
+    try {
+      await fbPut(`/campaigns/${CID}`, { ...DATA });
+      status.textContent = '✓ saved';
+      setTimeout(() => { status.textContent = ''; }, 2000);
+    } catch {
+      status.textContent = '⚠️ save failed';
+    }
+  }, 1200);
+}
+
+function renderLB() {
+  const sorted=[...DATA.participants].sort((a,b)=>b.count-a.count);
+  const bc=['#d4af37','#9aaa9a','#cd7f32','#4a8a5a'];
+  const m=['🥇','🥈','🥉'];
+  const rc=['r1','r2','r3','r4'];
+  document.getElementById('leaderboard').innerHTML = sorted.length===0
+    ? '<div class="empty-lb">No entries yet.<br>Be the first! 🤲</div>'
+    : sorted.map((p,i)=>{
+        const bp=sorted[0].count>0?(p.count/sorted[0].count)*100:0;
+        const c2=bc[Math.min(i,3)];
+        const mi=i<3?`<span style="font-size:18px">${m[i]}</span>`:`<span style="font-size:12px;color:#fff;font-weight:800">${i+1}</span>`;
+        return `<div class="participant ${i===0?'p-gold':'p-other'} ${rc[Math.min(i,3)]}">
+          <div class="p-row">
+            <div class="medal" style="background:radial-gradient(circle at 35% 35%,${c2}cc,${c2}66);border:2px solid ${c2};box-shadow:0 0 8px ${c2}55">${mi}</div>
+            <span class="p-name">${esc(p.name)}</span><span class="p-count">${fmt(p.count)}</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${bp}%;background:${c2};box-shadow:0 0 6px ${c2}88"></div></div>
+        </div>`;
+      }).join('');
+}
+
+function updateUI() {
+  const {goal,participants}=DATA;
+  const total=participants.reduce((a,b)=>a+b.count,0);
+  const pct=Math.min((total/goal)*100,100);
+  const rem=Math.max(goal-total,0);
+  document.getElementById('total-ct').textContent  = fmt(total);
+  document.getElementById('prog-fill').style.width = pct+'%';
+  document.getElementById('pct-lbl').textContent   = pct.toFixed(1)+'% complete';
+  document.getElementById('rem-lbl').textContent   = fmt(rem)+' remaining';
+  document.getElementById('part-lbl').textContent  = `Participants (${DATA.participants.length})`;
+  renderLB();
+}
+
+async function addCount() {
+  const nameEl=document.getElementById('name-in'), countEl=document.getElementById('count-in');
+  const msgEl=document.getElementById('msg-box'), syncEl=document.getElementById('sync-lbl');
+  const name=nameEl.value.trim(), count=parseInt(countEl.value,10);
+  if (!name||!count||count<=0) return;
+
+  const updated=[...DATA.participants];
+  const idx=updated.findIndex(p=>p.name.toLowerCase()===name.toLowerCase());
+  if (idx>=0) updated[idx]={...updated[idx],count:updated[idx].count+count};
+  else updated.push({name,count});
+  DATA.participants=updated;
+  countEl.value=''; nameEl.focus(); updateUI();
+
+  const card=document.getElementById('prog-card');
+  if(card){card.classList.remove('flash');void card.offsetWidth;card.classList.add('flash');setTimeout(()=>card.classList.remove('flash'),800);}
+
+  msgEl.textContent=`+${fmt(count)} added for ${name} 🤲`;
+  msgEl.style.display='block';
+  setTimeout(()=>{msgEl.style.display='none';},3000);
+
+  syncEl.style.display='block';
+  try { await fbPut(`/campaigns/${CID}`,{...DATA}); }
+  catch { msgEl.textContent='⚠️ Could not sync. Will retry when online.'; msgEl.style.display='block'; }
+  syncEl.style.display='none';
+}
+
+async function silentRefresh() {
+  try {
+    const d=await fbGet(`/campaigns/${CID}`);
+    if (d) { DATA.participants=d.participants||[]; updateUI(); }
+  } catch {}
+}
+
+function goHome() {
+  if(TIMER){clearInterval(TIMER);TIMER=null;}
+  setHash(DB,null);
+  showHome();
+}
+
+function copyLink() {
+  const btn=document.getElementById('copy-btn'), url=location.href;
+  if (navigator.share) { navigator.share({title:`Khatam for ${DATA.name}`,url}); return; }
+  navigator.clipboard.writeText(url).then(()=>{
+    btn.textContent='✓ Copied!'; btn.classList.add('copied');
+    setTimeout(()=>{btn.textContent='Copy';btn.classList.remove('copied');},2500);
+  });
+}
+
+function setupOffline() {
+  const b=document.getElementById('offline-banner');
+  if(!b) return;
+  const upd=()=>{b.style.display=navigator.onLine?'none':'block';};
+  upd(); window.addEventListener('online',upd); window.addEventListener('offline',upd);
+}
+
+// ── Boot ──────────────────────────────────────────────────────────────────
+
+// Tell the service worker to save the Firebase URL so PWA cold launches work
+// on iOS (where PWA storage is isolated from Safari's localStorage)
+function saveConfigToSW(db) {
+  if (!('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.ready.then(reg => {
+    const target = reg.active || reg.waiting || reg.installing;
+    if (target) target.postMessage({ type: 'SAVE_CONFIG', db });
+  }).catch(() => {});
+}
+
+(function boot(){
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
+  const {db,cid}=getHash();
+  const resolvedDb = db ? decodeURIComponent(db) : localStorage.getItem(LS_DB);
+  if (!resolvedDb) { show('setup'); return; }
+  DB = resolvedDb.replace(/\/$/,'');
+  localStorage.setItem(LS_DB, DB);
+  saveConfigToSW(DB);  // persist to SW cache so iOS PWA launches work
+  if (cid) openCampaign(cid);
+  else showHome();
+})();
+</script>
+</body>
+</html>
